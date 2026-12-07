@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -23,6 +23,71 @@ import PricingPage from './pages/PricingPage';
 import SubscriptionCallbackPage from './pages/SubscriptionCallbackPage';
 import PublicInvoiceViewPage from './pages/PublicInvoiceViewPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+
+const ROUTE_SEO = {
+  '/': {
+    title: 'Neziz Bill — Free Online Invoice Generator & Multi-Business Billing PWA',
+    description: 'Create and send professional branded invoices in seconds with Neziz Bill. Manage multiple businesses, track payments, export PDFs, and share live invoice links.',
+    canonical: 'https://nezizbill.online/',
+    robots: 'index, follow'
+  },
+  '/welcome': {
+    title: 'Neziz Bill — Free Online Invoice Generator & Multi-Business Billing PWA',
+    description: 'Create and send professional branded invoices in seconds with Neziz Bill.',
+    canonical: 'https://nezizbill.online/',
+    robots: 'index, follow'
+  },
+  '/pricing': {
+    title: 'Pricing — Free & Pro Plans | Neziz Bill',
+    description: 'Start free with 5 invoices/month or upgrade to Neziz Bill Pro for unlimited invoices, up to 10 businesses, and all 6 premium invoice templates.',
+    canonical: 'https://nezizbill.online/pricing',
+    robots: 'index, follow'
+  },
+  '/login': {
+    title: 'Sign In | Neziz Bill',
+    description: 'Sign in to your Neziz Bill workspace to create invoices, manage clients, and track payments.',
+    canonical: 'https://nezizbill.online/login',
+    robots: 'index, follow'
+  },
+  '/register': {
+    title: 'Create Free Account | Neziz Bill',
+    description: 'Register your business on Neziz Bill and start sending custom-branded PDF invoices in seconds.',
+    canonical: 'https://nezizbill.online/register',
+    robots: 'index, follow'
+  }
+};
+
+function RouteSeo() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const meta = ROUTE_SEO[pathname] || {
+      title: 'Neziz Bill — Smart Business Invoicing',
+      description: 'Manage your invoices, clients, and business profiles in Neziz Bill.',
+      canonical: `https://nezizbill.online${pathname}`,
+      robots: 'noindex, nofollow'
+    };
+    document.title = meta.title;
+    const setMeta = (name, content) => {
+      let el = document.querySelector(`meta[name="${name}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute('name', name);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+    setMeta('description', meta.description);
+    setMeta('robots', meta.robots);
+    let canon = document.querySelector('link[rel="canonical"]');
+    if (!canon) {
+      canon = document.createElement('link');
+      canon.setAttribute('rel', 'canonical');
+      document.head.appendChild(canon);
+    }
+    canon.setAttribute('href', meta.canonical);
+  }, [pathname]);
+  return null;
+}
 
 function AppLayout() {
   const location = useLocation();
@@ -53,6 +118,7 @@ function AppLayout() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <RouteSeo />
       {!hideAppChrome && <Navbar />}
 
       <main style={{ flex: 1 }}>

@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /pricing
+Allow: /login
+Allow: /register
+Disallow: /api/
+Disallow: /admin
+Disallow: /invoices
+Disallow: /clients
+Disallow: /businesses
+Disallow: /settings
+Disallow: /subscription/
+Disallow: /invoice/view/
+
+Sitemap: https://nezizbill.online/sitemap.xml
