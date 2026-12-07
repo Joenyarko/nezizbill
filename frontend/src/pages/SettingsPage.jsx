@@ -1,5 +1,5 @@
 // frontend/src/pages/SettingsPage.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Settings, 
   Moon, 
@@ -10,17 +10,52 @@ import {
   Database, 
   User, 
   Check, 
-  Sparkles 
+  Sparkles,
+  Coins
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useBusiness } from '../context/BusinessContext';
+import { CURRENCIES } from '../utils/currencies';
+import { showSwalToast, alertError } from '../utils/swal';
 
 export default function SettingsPage() {
   const { theme, toggleTheme, isDark } = useTheme();
   const { user } = useAuth();
   const { activeBusiness, updateBusiness } = useBusiness();
-  const [savedStatus, setSavedStatus] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState(activeBusiness?.currency || 'GHS');
+  const [selectedSymbol, setSelectedSymbol] = useState(activeBusiness?.currency_symbol || 'GH₵');
+  const [savingCurrency, setSavingCurrency] = useState(false);
+
+  useEffect(() => {
+    if (activeBusiness) {
+      setSelectedCurrency(activeBusiness.currency || 'GHS');
+      setSelectedSymbol(activeBusiness.currency_symbol || 'GH₵');
+    }
+  }, [activeBusiness?.id, activeBusiness?.currency, activeBusiness?.currency_symbol]);
+
+  const handleCurrencySelect = (code) => {
+    const match = CURRENCIES.find((c) => c.code === code);
+    setSelectedCurrency(code);
+    if (match) setSelectedSymbol(match.symbol);
+  };
+
+  const handleSaveCurrency = async () => {
+    if (!activeBusiness) return;
+    setSavingCurrency(true);
+    try {
+      await updateBusiness({
+        ...activeBusiness,
+        currency: selectedCurrency,
+        currency_symbol: selectedSymbol || selectedCurrency
+      });
+      showSwalToast(`Default currency set to ${selectedCurrency} (${selectedSymbol})`);
+    } catch (err) {
+      alertError('Update failed', err.message || 'Could not update default currency.');
+    } finally {
+      setSavingCurrency(false);
+    }
+  };
 
   const handleExportBackup = () => {
     const backupData = {
@@ -55,6 +90,54 @@ export default function SettingsPage() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         
+        {/* Default Workspace Currency */}
+        <div className="card" style={{ padding: '1.5rem' }}>
+          <h2 style={{ fontSize: '1.125rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+            <Coins size={20} style={{ color: 'var(--primary)' }} /> Default Currency
+          </h2>
+          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+            Choose the default currency for <strong>{activeBusiness?.name || 'your workspace'}</strong>. This updates your dashboard totals and new invoices.
+          </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.875rem', alignItems: 'end', marginBottom: '1rem' }}>
+            <div className="form-group" style={{ margin: 0 }}>
+              <label className="form-label">Currency</label>
+              <select
+                className="select"
+                value={selectedCurrency}
+                onChange={(e) => handleCurrencySelect(e.target.value)}
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-group" style={{ margin: 0 }}>
+              <label className="form-label">Symbol</label>
+              <input
+                type="text"
+                className="input"
+                maxLength={10}
+                value={selectedSymbol}
+                onChange={(e) => setSelectedSymbol(e.target.value)}
+                placeholder="e.g. GH₵, $, €"
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveCurrency}
+            disabled={savingCurrency}
+            className="btn btn-primary btn-sm"
+          >
+            <Check size={15} /> {savingCurrency ? 'Saving...' : 'Save Default Currency'}
+          </button>
+        </div>
+
         {/* Appearance & Dark/Light Mode */}
         <div className="card" style={{ padding: '1.5rem' }}>
           <h2 style={{ fontSize: '1.125rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
