@@ -116,7 +116,7 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
     }
   };
 
-  const currencySymbol = invoice?.currency_symbol || business?.currency_symbol || '$';
+  const currencySymbol = invoice?.currency_symbol || business?.currency_symbol || 'GH₵';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -332,14 +332,20 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
                   <label className="line-item-label">Qty</label>
                   <input
                     type="number"
-                    min="0.01"
+                    min="0"
                     step="any"
                     className="input"
-                    style={{ textAlign: 'center' }}
+                    style={{
+                      textAlign: 'center',
+                      borderColor: Number(item.quantity) < 0 ? 'var(--danger)' : undefined
+                    }}
                     placeholder="1"
                     value={item.quantity}
                     onChange={(e) => handleUpdateItem(idx, 'quantity', e.target.value)}
                   />
+                  {Number(item.quantity) < 0 && (
+                    <span style={{ fontSize: '0.6875rem', color: 'var(--danger)' }}>Min 0</span>
+                  )}
                 </div>
 
                 <div className="line-item-field-price">
@@ -349,11 +355,18 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
                     min="0"
                     step="0.01"
                     className="input"
-                    style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}
+                    style={{
+                      textAlign: 'right',
+                      fontFamily: 'var(--font-mono)',
+                      borderColor: Number(item.unit_price) < 0 ? 'var(--danger)' : undefined
+                    }}
                     placeholder="0.00"
                     value={item.unit_price}
                     onChange={(e) => handleUpdateItem(idx, 'unit_price', e.target.value)}
                   />
+                  {Number(item.unit_price) < 0 && (
+                    <span style={{ fontSize: '0.6875rem', color: 'var(--danger)' }}>Min 0</span>
+                  )}
                 </div>
 
                 <div className="line-item-field-total">
@@ -413,11 +426,27 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
             <input
               type="number"
               min="0"
+              max={(invoice?.discount_type || 'percentage') === 'percentage' ? 100 : undefined}
               step="any"
               className="input"
-              value={invoice?.discount_value || 0}
+              style={{
+                borderColor:
+                  Number(invoice?.discount_value) < 0 ||
+                  ((invoice?.discount_type || 'percentage') === 'percentage' && Number(invoice?.discount_value) > 100)
+                    ? 'var(--danger)'
+                    : undefined
+              }}
+              value={invoice?.discount_value ?? 0}
               onChange={(e) => onChange({ discount_value: e.target.value })}
             />
+            {(Number(invoice?.discount_value) < 0 ||
+              ((invoice?.discount_type || 'percentage') === 'percentage' && Number(invoice?.discount_value) > 100)) && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--danger)' }}>
+                {(invoice?.discount_type || 'percentage') === 'percentage'
+                  ? 'Must be between 0% and 100%'
+                  : 'Cannot be negative'}
+              </span>
+            )}
           </div>
 
           {/* Tax / VAT */}
@@ -426,12 +455,22 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
             <input
               type="number"
               min="0"
+              max="100"
               step="any"
               className="input"
+              style={{
+                borderColor:
+                  Number(invoice?.tax_rate) < 0 || Number(invoice?.tax_rate) > 100
+                    ? 'var(--danger)'
+                    : undefined
+              }}
               placeholder="e.g. 7.5, 10, 20"
-              value={invoice?.tax_rate || 0}
+              value={invoice?.tax_rate ?? 0}
               onChange={(e) => onChange({ tax_rate: e.target.value })}
             />
+            {(Number(invoice?.tax_rate) < 0 || Number(invoice?.tax_rate) > 100) && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--danger)' }}>Must be between 0% and 100%</span>
+            )}
           </div>
 
           {/* Shipping */}
@@ -442,9 +481,13 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
               min="0"
               step="0.01"
               className="input"
-              value={invoice?.shipping || 0}
+              style={{ borderColor: Number(invoice?.shipping) < 0 ? 'var(--danger)' : undefined }}
+              value={invoice?.shipping ?? 0}
               onChange={(e) => onChange({ shipping: e.target.value })}
             />
+            {Number(invoice?.shipping) < 0 && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--danger)' }}>Cannot be negative</span>
+            )}
           </div>
 
           {/* Amount Paid */}
@@ -455,9 +498,13 @@ export default function InvoiceEditor({ invoice, onChange, clients = [], busines
               min="0"
               step="0.01"
               className="input"
-              value={invoice?.amount_paid || 0}
+              style={{ borderColor: Number(invoice?.amount_paid) < 0 ? 'var(--danger)' : undefined }}
+              value={invoice?.amount_paid ?? 0}
               onChange={(e) => onChange({ amount_paid: e.target.value })}
             />
+            {Number(invoice?.amount_paid) < 0 && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--danger)' }}>Cannot be negative</span>
+            )}
           </div>
 
         </div>

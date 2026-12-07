@@ -289,7 +289,7 @@ export default function Navbar() {
                   >
                     <SettingsIcon size={16} /> Account & Branding
                   </Link>
-                  {user?.is_admin && (
+                  {Boolean(user?.is_admin) && (
                     <Link
                       to="/admin"
                       onClick={() => setUserDropdownOpen(false)}

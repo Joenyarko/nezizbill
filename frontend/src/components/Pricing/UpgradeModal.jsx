@@ -19,7 +19,13 @@ export default function UpgradeModal() {
   };
 
   return (
-    <div className="install-backdrop no-print" role="dialog" aria-modal="true" onClick={closeUpgrade}>
+    <div
+      className="install-backdrop no-print"
+      style={{ zIndex: 10000 }}
+      role="dialog"
+      aria-modal="true"
+      onClick={closeUpgrade}
+    >
       <div className="install-sheet card glass-panel" onClick={e => e.stopPropagation()} style={{ textAlign: 'center' }}>
         <button type="button" className="install-close" onClick={closeUpgrade} aria-label="Close"><X size={18} /></button>
         <div style={{
@@ -29,13 +35,15 @@ export default function UpgradeModal() {
         }}>
           {upgrade.feature === 'template' ? <Lock size={26} /> : <Sparkles size={26} />}
         </div>
-        <h3 style={{ fontSize: '1.125rem', fontWeight: 800, marginBottom: '0.5rem' }}>Upgrade to Pro</h3>
+        <h3 style={{ fontSize: '1.125rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+          {upgrade.title || (upgrade.feature === 'template' ? 'This template is on Pro' : 'Upgrade to Pro')}
+        </h3>
         <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '1.25rem' }}>
           {upgrade.message || 'This feature is available on the Pro plan.'}
         </p>
         <div className="install-actions">
           <button type="button" className="btn btn-primary btn-lg" onClick={go}>
-            {isAuthenticated ? 'See plans' : 'Create an account'}
+            {isAuthenticated ? 'Upgrade to Pro' : 'Create an account'}
           </button>
           <button type="button" className="btn btn-outline btn-lg" onClick={closeUpgrade}>Maybe later</button>
         </div>

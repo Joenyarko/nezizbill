@@ -12,7 +12,7 @@ export default function PricingPage() {
   const { isAuthenticated } = useAuth();
   const { status, isPro } = useSubscription();
   const [plans, setPlans] = useState(null);
-  const [meta, setMeta] = useState({ currency: 'NGN', payments_enabled: false });
+  const [meta, setMeta] = useState({ currency: 'GHS', payments_enabled: false });
   const [interval, setInterval] = useState('monthly');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

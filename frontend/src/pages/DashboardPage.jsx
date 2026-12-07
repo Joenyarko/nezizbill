@@ -63,7 +63,38 @@ export default function DashboardPage() {
     loadDashboardData();
   }, [activeBusiness?.id, isAuthenticated]);
 
-  const currencySymbol = activeBusiness?.currency_symbol || '$';
+  const currencySymbol = activeBusiness?.currency_symbol || 'GH₵';
+
+  // Build per-currency totals so invoices in different currencies are never added together
+  const computeCurrencyTotals = (field) => {
+    const serverList = field === 'paid' ? stats.paid_by_currency : stats.pending_by_currency;
+    if (Array.isArray(serverList) && serverList.length > 0) return serverList;
+
+    const map = new Map();
+    invoices.forEach((inv) => {
+      const code = inv.currency || activeBusiness?.currency || 'GHS';
+      const sym = inv.currency_symbol || activeBusiness?.currency_symbol || 'GH₵';
+      let val = 0;
+      if (field === 'paid' && inv.status === 'paid') val = Number(inv.total || 0);
+      if (field === 'pending' && (inv.status === 'pending' || inv.status === 'overdue')) {
+        val = Number(inv.balance_due ?? inv.total ?? 0);
+      }
+      if (val > 0) {
+        const key = `${code}|${sym}`;
+        const prev = map.get(key) || { currency: code, currency_symbol: sym, amount: 0 };
+        prev.amount += val;
+        map.set(key, prev);
+      }
+    });
+    const result = Array.from(map.values());
+    if (result.length === 0) {
+      return [{ currency: activeBusiness?.currency || 'GHS', currency_symbol: currencySymbol, amount: 0 }];
+    }
+    return result;
+  };
+
+  const paidTotals = computeCurrencyTotals('paid');
+  const pendingTotals = computeCurrencyTotals('pending');
 
   const triggerCelebration = () => {
     confetti({
@@ -146,7 +177,7 @@ export default function DashboardPage() {
           </div>
           <h1 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em', margin: '0.25rem 0', lineHeight: 1.3 }}>
             {isAuthenticated
-              ? `Welcome back, ${user?.name?.split(' ')[0] || 'Partner'} 👋`
+              ? `${(typeof window !== 'undefined' && sessionStorage.getItem('neziz_just_registered') === 'true') || !user?.last_login_at ? 'Welcome' : 'Welcome back'}, ${user?.name?.split(' ')[0] || 'Partner'} 👋`
               : 'Explore Neziz Invoice (Demo Mode) ✨'}
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem', margin: 0, maxWidth: '540px', lineHeight: 1.45 }}>
@@ -180,8 +211,20 @@ export default function DashboardPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Total Collected</div>
-              <div style={{ fontSize: '1.625rem', fontWeight: 800, color: 'var(--success)', marginTop: '0.25rem', fontFamily: 'var(--font-mono)' }}>
-                {currencySymbol}{Number(stats.total_paid || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', marginTop: '0.25rem' }}>
+                {paidTotals.map((entry) => (
+                  <div
+                    key={entry.currency}
+                    style={{
+                      fontSize: paidTotals.length > 1 ? '1.25rem' : '1.625rem',
+                      fontWeight: 800,
+                      color: 'var(--success)',
+                      fontFamily: 'var(--font-mono)'
+                    }}
+                  >
+                    {entry.currency_symbol}{Number(entry.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                ))}
               </div>
             </div>
             <div style={{ padding: '0.625rem', borderRadius: '10px', background: 'var(--success-bg)', color: 'var(--success)' }}>
@@ -198,8 +241,20 @@ export default function DashboardPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Outstanding Balance</div>
-              <div style={{ fontSize: '1.625rem', fontWeight: 800, color: 'var(--warning)', marginTop: '0.25rem', fontFamily: 'var(--font-mono)' }}>
-                {currencySymbol}{Number(stats.total_pending || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', marginTop: '0.25rem' }}>
+                {pendingTotals.map((entry) => (
+                  <div
+                    key={entry.currency}
+                    style={{
+                      fontSize: pendingTotals.length > 1 ? '1.25rem' : '1.625rem',
+                      fontWeight: 800,
+                      color: 'var(--warning)',
+                      fontFamily: 'var(--font-mono)'
+                    }}
+                  >
+                    {entry.currency_symbol}{Number(entry.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                ))}
               </div>
             </div>
             <div style={{ padding: '0.625rem', borderRadius: '10px', background: 'var(--warning-bg)', color: 'var(--warning)' }}>
@@ -321,7 +376,7 @@ export default function DashboardPage() {
                         {inv.due_date || inv.issue_date}
                       </td>
                       <td style={{ padding: '0.875rem 0.5rem', fontWeight: 800, fontFamily: 'var(--font-mono)', fontSize: '0.9375rem', color: 'var(--text-primary)' }}>
-                        {inv.currency_symbol || '$'}{Number(inv.total || 0).toFixed(2)}
+                        {inv.currency_symbol || 'GH₵'}{Number(inv.total || 0).toFixed(2)}
                       </td>
                       <td style={{ padding: '0.875rem 0.5rem' }}>
                         <span className={statusClass}>

@@ -47,10 +47,32 @@ export default function PublicInvoiceViewPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ width: '40px', height: '40px', border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem auto' }} />
-          <p style={{ color: 'var(--text-secondary)' }}>Loading secure invoice...</p>
+      <div style={{ minHeight: '100vh', background: 'var(--bg-main)', padding: '1.5rem 1rem 4rem 1rem' }}>
+        <div style={{ maxWidth: '850px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <div style={{ width: '160px', height: '24px', borderRadius: '6px', background: 'var(--bg-subtle)' }} />
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div style={{ width: '110px', height: '32px', borderRadius: '8px', background: 'var(--bg-subtle)' }} />
+              <div style={{ width: '120px', height: '32px', borderRadius: '8px', background: 'var(--bg-subtle)' }} />
+            </div>
+          </div>
+          <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div style={{ width: '150px', height: '28px', borderRadius: '6px', background: 'var(--bg-subtle)' }} />
+                <div style={{ width: '210px', height: '14px', borderRadius: '4px', background: 'var(--bg-subtle)' }} />
+              </div>
+              <div style={{ width: '120px', height: '32px', borderRadius: '6px', background: 'var(--bg-subtle)' }} />
+            </div>
+            <div style={{ height: '72px', borderRadius: '8px', background: 'var(--bg-subtle)' }} />
+            <div style={{ height: '160px', borderRadius: '8px', background: 'var(--bg-subtle)' }} />
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div style={{ width: '220px', height: '64px', borderRadius: '8px', background: 'var(--bg-subtle)' }} />
+            </div>
+            <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8125rem', margin: 0 }}>
+              Loading invoice...
+            </p>
+          </div>
         </div>
       </div>
     );

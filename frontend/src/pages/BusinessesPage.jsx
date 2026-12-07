@@ -39,8 +39,8 @@ export default function BusinessesPage() {
     zip_code: '',
     country: '',
     tax_id: '',
-    currency: 'USD',
-    currency_symbol: '$',
+    currency: 'GHS',
+    currency_symbol: 'GH₵',
     bank_name: '',
     bank_account_name: '',
     bank_account_number: '',
@@ -263,7 +263,7 @@ export default function BusinessesPage() {
                   {biz.email && <div>Email: <strong style={{ color: 'var(--text-secondary)' }}>{biz.email}</strong></div>}
                   {biz.phone && <div>Tel: <strong style={{ color: 'var(--text-secondary)' }}>{biz.phone}</strong></div>}
                   {biz.tax_id && <div>Tax ID: <strong style={{ color: 'var(--text-secondary)' }}>{biz.tax_id}</strong></div>}
-                  {biz.currency && <div>Currency: <strong style={{ color: 'var(--text-secondary)' }}>{biz.currency} ({biz.currency_symbol || '$'})</strong></div>}
+                  <div>Currency: <strong style={{ color: 'var(--text-secondary)' }}>{biz.currency || 'GHS'} ({biz.currency_symbol || CURRENCIES.find(c => c.code === (biz.currency || 'GHS'))?.symbol || 'GH₵'})</strong></div>
                 </div>
 
                 {/* Color Swatch */}

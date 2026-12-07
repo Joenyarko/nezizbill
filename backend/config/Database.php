@@ -129,8 +129,8 @@ class Database {
             zip_code VARCHAR(30) DEFAULT '',
             country VARCHAR(100) DEFAULT '',
             tax_id VARCHAR(100) DEFAULT '',
-            currency VARCHAR(10) DEFAULT 'USD',
-            currency_symbol VARCHAR(10) DEFAULT '$',
+            currency VARCHAR(10) DEFAULT 'GHS',
+            currency_symbol VARCHAR(10) DEFAULT 'GH₵',
             bank_name VARCHAR(150) DEFAULT '',
             bank_account_name VARCHAR(150) DEFAULT '',
             bank_account_number VARCHAR(100) DEFAULT '',
@@ -174,8 +174,8 @@ class Database {
             due_date DATE DEFAULT NULL,
             status VARCHAR(30) DEFAULT 'draft',
             template VARCHAR(50) DEFAULT 'modern',
-            currency VARCHAR(10) DEFAULT 'USD',
-            currency_symbol VARCHAR(10) DEFAULT '$',
+            currency VARCHAR(10) DEFAULT 'GHS',
+            currency_symbol VARCHAR(10) DEFAULT 'GH₵',
             client_name VARCHAR(191) DEFAULT '',
             client_email VARCHAR(191) DEFAULT '',
             client_phone VARCHAR(50) DEFAULT '',
@@ -227,6 +227,16 @@ class Database {
             provider VARCHAR(30) DEFAULT 'paystack',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             paid_at DATETIME DEFAULT NULL
+        )");
+
+        // Password reset tokens (stores SHA-256 hash only, 1-hour expiry, single-use)
+        $this->pdo->exec("CREATE TABLE IF NOT EXISTS password_resets (
+            id {$primaryKey},
+            user_id INT NOT NULL,
+            token_hash VARCHAR(64) NOT NULL UNIQUE,
+            expires_at INT NOT NULL,
+            used_at DATETIME DEFAULT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )");
 
         // Rate limiting (login / register throttling)

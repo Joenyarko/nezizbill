@@ -41,7 +41,7 @@ class AuthMiddleware {
 
             // Verify user still exists AND is active
             $db = Database::getInstance();
-            $stmt = $db->prepare("SELECT id, name, email, is_admin, is_active, plan, plan_expires_at FROM users WHERE id = ?");
+            $stmt = $db->prepare("SELECT id, name, email, is_admin, is_active, plan, plan_expires_at, last_login_at FROM users WHERE id = ?");
             $stmt->execute([(int)$payload['user_id']]);
             $user = $stmt->fetch();
 

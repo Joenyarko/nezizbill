@@ -25,7 +25,10 @@ async function request(endpoint, options = {}) {
     const isPublicEndpoint = 
       endpoint.includes('/auth/login') || 
       endpoint.includes('/auth/register') || 
+      endpoint.includes('/auth/forgot-password') || 
+      endpoint.includes('/auth/reset-password') || 
       endpoint.includes('/invoices/view.php') ||
+      endpoint.includes('/invoices/public.php') ||
       endpoint.includes('/subscription/plans.php') ||
       endpoint.includes('/payments/');
     if (!isPublicEndpoint) {
@@ -77,6 +80,8 @@ export const api = {
   // Auth
   register: (payload) => request('/auth/register.php', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload) => request('/auth/login.php', { method: 'POST', body: JSON.stringify(payload) }),
+  forgotPassword: (email) => request('/auth/forgot-password.php', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (payload) => request('/auth/reset-password.php', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/auth/me.php', { method: 'GET' }),
 
   // Businesses

@@ -77,8 +77,8 @@ $businesses = $bizStmt->fetchAll();
 
 // If user has no business somehow, create a default one
 if (empty($businesses)) {
-    $ins = $db->prepare("INSERT INTO businesses (user_id, name, motto, primary_color, secondary_color, email, is_default) 
-                         VALUES (?, ?, 'Quality Services', '#2563EB', '#1E40AF', ?, 1)");
+    $ins = $db->prepare("INSERT INTO businesses (user_id, name, motto, primary_color, secondary_color, email, currency, currency_symbol, is_default) 
+                         VALUES (?, ?, 'Quality Services', '#2563EB', '#1E40AF', ?, 'GHS', 'GH₵', 1)");
     $ins->execute([$user['id'], $user['name'] . "'s Business", $user['email']]);
     $newId = $db->lastInsertId();
     $getBiz = $db->prepare("SELECT * FROM businesses WHERE id = ?");

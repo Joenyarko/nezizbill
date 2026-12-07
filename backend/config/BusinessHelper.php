@@ -8,7 +8,7 @@ class BusinessHelper {
         $name = Validate::clip($in['name'] ?? '', 191);
         if ($name === '') throw new ValidationException('Business name is required.');
 
-        $currency = strtoupper(Validate::clip($in['currency'] ?? 'USD', 10)) ?: 'USD';
+        $currency = strtoupper(Validate::clip($in['currency'] ?? 'GHS', 10)) ?: 'GHS';
         if (!preg_match('/^[A-Z]{3,10}$/', $currency)) throw new ValidationException('Invalid currency code.');
 
         // logo_url may be a normal URL/path or a small raster data-URL; never javascript:/svg data
@@ -42,7 +42,7 @@ class BusinessHelper {
             'country'               => Validate::clip($in['country'] ?? '', 100),
             'tax_id'                => Validate::clip($in['tax_id'] ?? '', 100),
             'currency'              => $currency,
-            'currency_symbol'       => Validate::clip($in['currency_symbol'] ?? '$', 10) ?: '$',
+            'currency_symbol'       => Validate::clip($in['currency_symbol'] ?? 'GH₵', 10) ?: 'GH₵',
             'bank_name'             => Validate::clip($in['bank_name'] ?? '', 150),
             'bank_account_name'     => Validate::clip($in['bank_account_name'] ?? '', 150),
             'bank_account_number'   => Validate::clip($in['bank_account_number'] ?? '', 100),

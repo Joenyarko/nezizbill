@@ -18,11 +18,13 @@ import ClientsPage from './pages/ClientsPage';
 import SettingsPage from './pages/SettingsPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LandingPage from './pages/LandingPage';
 import PricingPage from './pages/PricingPage';
 import SubscriptionCallbackPage from './pages/SubscriptionCallbackPage';
 import PublicInvoiceViewPage from './pages/PublicInvoiceViewPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 const ROUTE_SEO = {
   '/': {
@@ -94,14 +96,17 @@ function AppLayout() {
   const { isAuthenticated, loading } = useAuth();
   const isPublicView = location.pathname.startsWith('/invoice/view/');
   const isAdminRoute  = location.pathname.startsWith('/admin');
-  const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
+  const isAuthRoute =
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/forgot-password';
   const isPricingRoute = location.pathname === '/pricing';
   const isGuestAllowed = typeof window !== 'undefined' && sessionStorage.getItem('neziz_guest_mode') === 'true';
   const isLandingRoute =
     location.pathname === '/welcome' ||
     (location.pathname === '/' && !isAuthenticated && !isGuestAllowed);
 
-  if (loading) {
+  if (loading && !isPublicView) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: '36px', height: '36px', border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
@@ -110,11 +115,18 @@ function AppLayout() {
   }
 
   // Direct users to login page if accessing protected routes while unauthenticated
-  if (!isAuthenticated && !isPublicView && !isAuthRoute && !isGuestAllowed && !isAdminRoute && !isLandingRoute && !isPricingRoute) {
+  const knownProtectedPrefixes = ['/invoices', '/businesses', '/clients', '/settings', '/subscription'];
+  const isProtectedPath = knownProtectedPrefixes.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
+  if (!isAuthenticated && !isGuestAllowed && isProtectedPath) {
     return <Navigate to="/login" replace />;
   }
 
-  const hideAppChrome = isPublicView || isAdminRoute || isLandingRoute || (isPricingRoute && !isAuthenticated && !isGuestAllowed);
+  const hideAppChrome =
+    isPublicView ||
+    isAdminRoute ||
+    isLandingRoute ||
+    isAuthRoute ||
+    (isPricingRoute && !isAuthenticated && !isGuestAllowed);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -139,10 +151,13 @@ function AppLayout() {
           <Route path="/settings"                element={<SettingsPage />} />
           <Route path="/login"                   element={<LoginPage />} />
           <Route path="/register"                element={<RegisterPage />} />
+          <Route path="/forgot-password"         element={<ForgotPasswordPage />} />
           <Route path="/invoice/view/:uuid"      element={<PublicInvoiceViewPage />} />
           {/* Admin */}
           <Route path="/admin"                   element={<AdminDashboardPage />} />
           <Route path="/admin/*"                 element={<AdminDashboardPage />} />
+          {/* Catch-all 404 */}
+          <Route path="*"                        element={<NotFoundPage />} />
         </Routes>
       </main>
 

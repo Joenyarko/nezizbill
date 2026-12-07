@@ -16,12 +16,15 @@ export default function TemplateSelector({ selectedTemplate, onSelectTemplate })
   const sub = useSubscription();
 
   const handleClick = (tmpl) => {
-    const locked = sub && !sub.canUseTemplate(tmpl.id);
+    const locked = tmpl.pro && (!sub || !sub.isPro);
     if (locked) {
-      sub.openUpgrade({
-        feature: 'template',
-        message: `The "${tmpl.name}" template is a Pro feature. Upgrade to Pro to unlock all 6 templates and unlimited invoices.`
-      });
+      if (sub?.openUpgrade) {
+        sub.openUpgrade({
+          feature: 'template',
+          title: 'This template is on Pro',
+          message: `The "${tmpl.name}" template is available on the Pro plan. Upgrade to unlock all 6 templates and unlimited invoices.`
+        });
+      }
       return;
     }
     onSelectTemplate(tmpl.id);

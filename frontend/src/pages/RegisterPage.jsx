@@ -30,6 +30,7 @@ export default function RegisterPage() {
       const res = await register(formData);
       if (res.success) {
         sessionStorage.removeItem('neziz_guest_mode');
+        sessionStorage.setItem('neziz_just_registered', 'true');
         navigate('/');
       } else {
         setError(res.message || 'Registration failed.');

@@ -1,15 +1,17 @@
 // frontend/src/components/InstallPrompt.jsx
-// "Install app" pop-up for the PWA.
+// Non-blocking "Install app" floating banner for the PWA.
+//  - Delayed 30s so users can use the app first, and hidden on auth/editor form routes.
 //  - Android / desktop Chrome & Edge: uses the native `beforeinstallprompt` flow.
-//  - iPhone / iPad (Safari has no install API): shows "Share -> Add to Home Screen" steps.
-//  - Hidden when the app is already installed (standalone) or was dismissed in the last 7 days.
+//  - iPhone / iPad (Safari): shows "Share -> Add to Home Screen" steps.
+//  - Hidden when already installed (standalone) or dismissed in the last 7 days.
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Download, X, Share, PlusSquare, Smartphone } from 'lucide-react';
 
 const DISMISS_KEY = 'neziz_install_dismissed_at';
 const INSTALLED_KEY = 'neziz_installed';
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-const SHOW_DELAY_MS = 2500;
+const SHOW_DELAY_MS = 30000;
 
 function isStandalone() {
   if (typeof window === 'undefined') return false;
@@ -28,7 +30,6 @@ function isIos() {
 
 function isIosSafari() {
   const ua = navigator.userAgent || '';
-  // Other iOS browsers (Chrome/Firefox/Edge) cannot add to home screen reliably
   return isIos() && /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
 }
 
@@ -42,9 +43,19 @@ function snoozed() {
 }
 
 export default function InstallPrompt() {
+  const { pathname } = useLocation();
   const [deferred, setDeferred] = useState(() => window.__nezizDeferredPrompt || null);
-  const [visible, setVisible] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [mode, setMode] = useState(null); // 'native' | 'ios'
+
+  // Never cover auth or invoice editor forms
+  const isFormRoute =
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname.startsWith('/invoices/new') ||
+    pathname.startsWith('/invoices/edit');
 
   useEffect(() => {
     if (isStandalone() || localStorage.getItem(INSTALLED_KEY) === '1' || snoozed()) return;
@@ -57,7 +68,7 @@ export default function InstallPrompt() {
     const onInstalled = () => {
       try { localStorage.setItem(INSTALLED_KEY, '1'); } catch { /* ignore */ }
       window.__nezizDeferredPrompt = null;
-      setVisible(false);
+      setReady(false);
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -66,10 +77,10 @@ export default function InstallPrompt() {
       if (window.__nezizDeferredPrompt) {
         setDeferred(window.__nezizDeferredPrompt);
         setMode('native');
-        setVisible(true);
+        setReady(true);
       } else if (isIosSafari()) {
         setMode('ios');
-        setVisible(true);
+        setReady(true);
       }
     }, SHOW_DELAY_MS);
 
@@ -80,18 +91,10 @@ export default function InstallPrompt() {
     };
   }, []);
 
-  // The browser may fire beforeinstallprompt after our delay already elapsed.
-  useEffect(() => {
-    if (deferred && !visible && !mode && !isStandalone() && !snoozed()
-        && localStorage.getItem(INSTALLED_KEY) !== '1') {
-      setMode('native');
-      setVisible(true);
-    }
-  }, [deferred, visible, mode]);
-
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
-    setVisible(false);
+    setDismissed(true);
+    setReady(false);
   };
 
   const install = async () => {
@@ -108,33 +111,49 @@ export default function InstallPrompt() {
     } finally {
       window.__nezizDeferredPrompt = null;
       setDeferred(null);
-      setVisible(false);
+      setReady(false);
     }
   };
 
-  if (!visible) return null;
+  if (!ready || dismissed || isFormRoute) return null;
 
   return (
-    <div className="install-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="install-title">
-      <div className="install-sheet card glass-panel">
-        <button type="button" className="install-close" onClick={dismiss} aria-label="Close">
-          <X size={18} />
+    <div
+      className="no-print"
+      role="region"
+      aria-label="Install app"
+      style={{
+        position: 'fixed',
+        bottom: '1rem',
+        right: '1rem',
+        left: '1rem',
+        maxWidth: '380px',
+        marginLeft: 'auto',
+        zIndex: 1500,
+        pointerEvents: 'auto'
+      }}
+    >
+      <div className="install-sheet card glass-panel" style={{ padding: '1.125rem', marginBottom: 0 }}>
+        <button type="button" className="install-close" onClick={dismiss} aria-label="Dismiss install prompt">
+          <X size={16} />
         </button>
 
-        <div className="install-head">
-          <img src="/pwa-192x192.png" alt="" className="install-icon" />
+        <div className="install-head" style={{ marginBottom: '0.875rem' }}>
+          <img src="/pwa-192x192.png" alt="" className="install-icon" style={{ width: '44px', height: '44px' }} />
           <div>
-            <h3 id="install-title">Install Neziz Invoice</h3>
-            <p>Add the app to your {mode === 'ios' ? 'home screen' : 'device'} for faster access, full-screen use and offline support.</p>
+            <h3 style={{ fontSize: '0.95rem' }}>Install Neziz Bill</h3>
+            <p style={{ fontSize: '0.78rem' }}>
+              Add to your {mode === 'ios' ? 'home screen' : 'device'} for quick, full-screen access.
+            </p>
           </div>
         </div>
 
         {mode === 'native' && (
-          <div className="install-actions">
-            <button type="button" className="btn btn-primary btn-lg" onClick={install}>
-              <Download size={18} /> Install App
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button type="button" className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={install}>
+              <Download size={15} /> Install App
             </button>
-            <button type="button" className="btn btn-outline btn-lg" onClick={dismiss}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={dismiss}>
               Not now
             </button>
           </div>
@@ -142,22 +161,22 @@ export default function InstallPrompt() {
 
         {mode === 'ios' && (
           <>
-            <ol className="install-steps">
-              <li>
-                <span className="install-step-icon"><Share size={16} /></span>
-                Tap the <strong>Share</strong> button in Safari's toolbar
+            <ol className="install-steps" style={{ marginBottom: '0.75rem', gap: '0.5rem' }}>
+              <li style={{ fontSize: '0.78rem' }}>
+                <span className="install-step-icon" style={{ width: 26, height: 26 }}><Share size={13} /></span>
+                Tap <strong>Share</strong> in Safari's toolbar
               </li>
-              <li>
-                <span className="install-step-icon"><PlusSquare size={16} /></span>
-                Scroll down and choose <strong>Add to Home Screen</strong>
+              <li style={{ fontSize: '0.78rem' }}>
+                <span className="install-step-icon" style={{ width: 26, height: 26 }}><PlusSquare size={13} /></span>
+                Choose <strong>Add to Home Screen</strong>
               </li>
-              <li>
-                <span className="install-step-icon"><Smartphone size={16} /></span>
-                Tap <strong>Add</strong> - open Neziz Invoice from your home screen
+              <li style={{ fontSize: '0.78rem' }}>
+                <span className="install-step-icon" style={{ width: 26, height: 26 }}><Smartphone size={13} /></span>
+                Tap <strong>Add</strong>
               </li>
             </ol>
-            <button type="button" className="btn btn-outline btn-lg" style={{ width: '100%' }} onClick={dismiss}>
-              Got it
+            <button type="button" className="btn btn-outline btn-sm" style={{ width: '100%' }} onClick={dismiss}>
+              Dismiss
             </button>
           </>
         )}

@@ -33,6 +33,9 @@ export default function InvoiceCreateEditPage() {
   const [activeTab, setActiveTab] = useState('editor'); // 'editor', 'templates', 'branding'
   const [showPreviewMobile, setShowPreviewMobile] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [loadingInvoice, setLoadingInvoice] = useState(isEditMode);
+  const [notFound, setNotFound] = useState(false);
+  const [validationErrors, setValidationErrors] = useState([]);
   const [toastMessage, setToastMessage] = useState(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [clients, setClients] = useState([]);
@@ -99,8 +102,8 @@ export default function InvoiceCreateEditPage() {
     due_date: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
     status: 'pending',
     template: 'modern',
-    currency: activeBusiness?.currency || 'USD',
-    currency_symbol: activeBusiness?.currency_symbol || '$',
+    currency: activeBusiness?.currency || 'GHS',
+    currency_symbol: activeBusiness?.currency_symbol || 'GH₵',
     client_id: '',
     client_name: '',
     client_email: '',
@@ -170,17 +173,21 @@ export default function InvoiceCreateEditPage() {
       }
 
       if (isEditMode) {
+        setLoadingInvoice(true);
+        setNotFound(false);
         if (isAuthenticated) {
           try {
             const invRes = await api.getInvoice(id);
             if (invRes.success && invRes.data) {
               setInvoiceData(invRes.data);
             } else {
-              showToast(invRes.message || 'Invoice not found on server.', 'error');
+              setNotFound(true);
             }
           } catch (err) {
             console.warn('Invoice fetch error:', err.message);
-            showToast(err.message || 'Failed to load invoice.', 'error');
+            setNotFound(true);
+          } finally {
+            setLoadingInvoice(false);
           }
         } else {
           const localInvoices = JSON.parse(localStorage.getItem('neziz_invoices') || '[]');
@@ -188,16 +195,60 @@ export default function InvoiceCreateEditPage() {
           if (found) {
             setInvoiceData(found);
           } else {
-            showToast('Local invoice not found.', 'error');
+            setNotFound(true);
           }
+          setLoadingInvoice(false);
         }
+      } else {
+        setLoadingInvoice(false);
+        setNotFound(false);
       }
     }
     loadData();
   }, [id, activeBusiness?.id, isEditMode, isAuthenticated]);
 
+  const validateInvoice = (inv) => {
+    const errs = [];
+    const items = inv?.items || [];
+    items.forEach((item, idx) => {
+      const qty = Number(item.quantity);
+      const price = Number(item.unit_price);
+      if (item.quantity === '' || Number.isNaN(qty) || qty < 0) {
+        errs.push(`Item #${idx + 1}: Quantity must be 0 or greater.`);
+      }
+      if (item.unit_price === '' || Number.isNaN(price) || price < 0) {
+        errs.push(`Item #${idx + 1}: Unit price cannot be negative.`);
+      }
+    });
+    const discountVal = Number(inv?.discount_value ?? 0);
+    if (Number.isNaN(discountVal) || discountVal < 0) {
+      errs.push('Discount cannot be negative.');
+    } else if ((inv?.discount_type || 'percentage') === 'percentage' && discountVal > 100) {
+      errs.push('Percentage discount must be between 0% and 100%.');
+    }
+    const taxRate = Number(inv?.tax_rate ?? 0);
+    if (Number.isNaN(taxRate) || taxRate < 0 || taxRate > 100) {
+      errs.push('Tax rate must be between 0% and 100%.');
+    }
+    const shipping = Number(inv?.shipping ?? 0);
+    if (Number.isNaN(shipping) || shipping < 0) {
+      errs.push('Shipping cannot be negative.');
+    }
+    const amountPaid = Number(inv?.amount_paid ?? 0);
+    if (Number.isNaN(amountPaid) || amountPaid < 0) {
+      errs.push('Amount paid cannot be negative.');
+    }
+    return errs;
+  };
+
   const handleInvoiceChange = (fields) => {
-    setInvoiceData(prev => ({ ...prev, ...fields }));
+    setInvoiceData(prev => {
+      const next = { ...prev, ...fields };
+      if (validationErrors.length > 0) {
+        setValidationErrors(validateInvoice(next));
+      }
+      return next;
+    });
   };
 
   const showToast = (msg, type = 'success') => {
@@ -205,6 +256,13 @@ export default function InvoiceCreateEditPage() {
   };
 
   const handleSave = async (statusOverride) => {
+    const errs = validateInvoice(invoiceData);
+    setValidationErrors(errs);
+    if (errs.length > 0) {
+      showToast(errs[0], 'error');
+      return;
+    }
+
     setSaving(true);
     const payload = {
       ...invoiceData,
@@ -252,9 +310,61 @@ export default function InvoiceCreateEditPage() {
     }
   };
 
+  if (loadingInvoice) {
+    return (
+      <div className="container page-wrapper" style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: '36px', height: '36px', border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 0.75rem' }} />
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Loading invoice...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <div className="container page-wrapper" style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem' }}>
+        <div className="card glass-panel" style={{ maxWidth: '440px', width: '100%', padding: '2.5rem', textAlign: 'center' }}>
+          <AlertCircle size={44} style={{ color: 'var(--danger)', margin: '0 auto 1rem' }} />
+          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '0.5rem' }}>Invoice Not Found</h1>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.55 }}>
+            This invoice does not exist or you do not have permission to view it.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link to="/invoices" className="btn btn-primary">View My Invoices</Link>
+            <Link to="/" className="btn btn-outline">Dashboard</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container page-wrapper" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
       
+      {/* Inline Validation Errors Banner */}
+      {validationErrors.length > 0 && (
+        <div
+          role="alert"
+          style={{
+            background: 'var(--danger-bg)',
+            border: '1px solid rgba(239, 68, 68, 0.35)',
+            borderRadius: 'var(--radius-md)',
+            padding: '0.875rem 1.125rem',
+            color: 'var(--danger)',
+            fontSize: '0.8125rem',
+            marginBottom: '1rem'
+          }}
+        >
+          <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
+            <AlertCircle size={16} /> Please fix the following before saving:
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+            {validationErrors.map((err, i) => <li key={i}>{err}</li>)}
+          </ul>
+        </div>
+      )}
+
       {/* Toast Alert */}
       {toastMessage && (
         <div className="toast-container">

@@ -89,7 +89,7 @@ try {
     $bizStmt = $db->prepare("INSERT INTO businesses (
         user_id, name, motto, description, primary_color, secondary_color, 
         email, currency, currency_symbol, is_default
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'USD', '$', 1)");
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'GHS', 'GH₵', 1)");
 
     $bizStmt->execute([
         $userId,

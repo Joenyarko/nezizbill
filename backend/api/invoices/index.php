@@ -67,6 +67,42 @@ $statStmt = $db->prepare($statsQuery);
 $statStmt->execute($statsParams);
 $stats = $statStmt->fetch();
 
+// Per-currency totals so multi-currency workspaces never sum different currencies together
+$byCurrQuery = "SELECT
+    COALESCE(NULLIF(currency, ''), 'GHS') as currency,
+    COALESCE(NULLIF(currency_symbol, ''), 'GH₵') as currency_symbol,
+    SUM(CASE WHEN status = 'paid' THEN total ELSE 0 END) as total_paid,
+    SUM(CASE WHEN status IN ('pending', 'overdue') THEN balance_due ELSE 0 END) as total_pending
+    FROM invoices WHERE user_id = ?";
+if ($businessId > 0) {
+    $byCurrQuery .= " AND business_id = ?";
+}
+$byCurrQuery .= " GROUP BY currency, currency_symbol ORDER BY currency ASC";
+$byCurrStmt = $db->prepare($byCurrQuery);
+$byCurrStmt->execute($statsParams);
+$byCurrencyRows = $byCurrStmt->fetchAll();
+
+$paidByCurrency = [];
+$pendingByCurrency = [];
+foreach ($byCurrencyRows as $row) {
+    $paid = (float)($row['total_paid'] ?? 0);
+    $pend = (float)($row['total_pending'] ?? 0);
+    if ($paid > 0) {
+        $paidByCurrency[] = [
+            'currency' => $row['currency'],
+            'currency_symbol' => $row['currency_symbol'],
+            'amount' => $paid
+        ];
+    }
+    if ($pend > 0) {
+        $pendingByCurrency[] = [
+            'currency' => $row['currency'],
+            'currency_symbol' => $row['currency_symbol'],
+            'amount' => $pend
+        ];
+    }
+}
+
 Cors::jsonResponse([
     'success' => true,
     'data' => [
@@ -76,7 +112,9 @@ Cors::jsonResponse([
             'total_paid' => (float)($stats['total_paid'] ?? 0),
             'total_pending' => (float)($stats['total_pending'] ?? 0),
             'total_overdue' => (float)($stats['total_overdue'] ?? 0),
-            'total_drafts' => (int)($stats['total_drafts'] ?? 0)
+            'total_drafts' => (int)($stats['total_drafts'] ?? 0),
+            'paid_by_currency' => $paidByCurrency,
+            'pending_by_currency' => $pendingByCurrency
         ]
     ]
 ]);

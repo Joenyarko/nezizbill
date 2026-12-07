@@ -29,14 +29,14 @@ class Subscription {
 
     public static function currency(): string {
         $c = strtoupper((string)getenv('SUBSCRIPTION_CURRENCY'));
-        return preg_match('/^[A-Z]{3}$/', $c) ? $c : 'NGN';
+        return preg_match('/^[A-Z]{3}$/', $c) ? $c : 'GHS';
     }
 
     /** Price in MAJOR currency units for a billing interval. */
     public static function price(string $interval): int {
         return $interval === 'yearly'
-            ? self::envInt('PRO_PRICE_YEARLY', 50000)
-            : self::envInt('PRO_PRICE_MONTHLY', 5000);
+            ? self::envInt('PRO_PRICE_YEARLY', 500)
+            : self::envInt('PRO_PRICE_MONTHLY', 50);
     }
 
     public static function limits(string $plan): array {

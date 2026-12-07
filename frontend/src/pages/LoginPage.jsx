@@ -22,6 +22,7 @@ export default function LoginPage() {
       const res = await login(email, password);
       if (res.success) {
         sessionStorage.removeItem('neziz_guest_mode');
+        sessionStorage.removeItem('neziz_just_registered');
         navigate('/');
       } else {
         setError(res.message || 'Invalid email or password.');
@@ -103,7 +104,12 @@ export default function LoginPage() {
           </div>
 
           <div className="form-group" style={{ margin: 0 }}>
-            <label className="form-label">Password</label>
+            <label className="form-label">
+              <span>Password</span>
+              <Link to="/forgot-password" style={{ color: 'var(--primary)', fontWeight: 600, fontSize: '0.75rem', textDecoration: 'none' }}>
+                Forgot password?
+              </Link>
+            </label>
             <div style={{ position: 'relative' }}>
               <Lock size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
