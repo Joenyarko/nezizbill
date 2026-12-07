@@ -1,6 +1,6 @@
 // frontend/src/pages/InvoiceCreateEditPage.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { 
   Save, 
   Share2, 
@@ -12,7 +12,8 @@ import {
   EyeOff, 
   Palette, 
   Check, 
-  Copy 
+  Copy,
+  AlertCircle
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
