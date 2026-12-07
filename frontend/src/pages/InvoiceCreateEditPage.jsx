@@ -27,6 +27,7 @@ import confetti from 'canvas-confetti';
 
 export default function InvoiceCreateEditPage() {
   const { id } = useParams();
+  const isEditMode = Boolean(id);
   const navigate = useNavigate();
   const { activeBusiness, updateBusiness } = useBusiness();
 
@@ -39,8 +40,6 @@ export default function InvoiceCreateEditPage() {
   const [toastMessage, setToastMessage] = useState(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [clients, setClients] = useState([]);
-
-  const isEditMode = Boolean(id);
 
   const ECOM_SAMPLE_ITEMS = [
     {
