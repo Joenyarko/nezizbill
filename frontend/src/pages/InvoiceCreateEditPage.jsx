@@ -22,6 +22,7 @@ import InvoiceLivePreview from '../components/Invoice/InvoiceLivePreview';
 import TemplateSelector from '../components/Invoice/TemplateSelector';
 import BrandingCustomizer from '../components/Invoice/BrandingCustomizer';
 import ShareModal from '../components/Invoice/ShareModal';
+import { showSwalToast } from '../utils/swal';
 import confetti from 'canvas-confetti';
 
 export default function InvoiceCreateEditPage() {
@@ -200,8 +201,7 @@ export default function InvoiceCreateEditPage() {
   };
 
   const showToast = (msg, type = 'success') => {
-    setToastMessage({ msg, type });
-    setTimeout(() => setToastMessage(null), 3500);
+    showSwalToast(msg, type === 'error' ? 'error' : 'success');
   };
 
   const handleSave = async (statusOverride) => {

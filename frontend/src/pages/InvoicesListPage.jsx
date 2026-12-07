@@ -18,6 +18,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useBusiness } from '../context/BusinessContext';
 import ShareModal from '../components/Invoice/ShareModal';
+import { confirmDialog, alertError, showSwalToast } from '../utils/swal';
 import confetti from 'canvas-confetti';
 
 export default function InvoicesListPage() {
@@ -107,21 +108,29 @@ export default function InvoicesListPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this invoice? This action cannot be undone.')) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete this invoice?',
+      text: 'This action cannot be undone.',
+      confirmText: 'Yes, delete'
+    });
+    if (!confirmed) return;
     
     if (!isAuthenticated) {
       const local = JSON.parse(localStorage.getItem('neziz_invoices') || '[]');
       const filtered = local.filter(i => String(i.id) !== String(id));
       localStorage.setItem('neziz_invoices', JSON.stringify(filtered));
       setInvoices(prev => prev.filter(i => String(i.id) !== String(id)));
+      showSwalToast('Invoice deleted');
       return;
     }
 
     try {
       await api.deleteInvoice(id);
       setInvoices(prev => prev.filter(i => i.id !== id));
+      showSwalToast('Invoice deleted');
     } catch (err) {
       console.error('Delete error:', err);
+      alertError('Delete failed', err.message || 'Failed to delete invoice.');
     }
   };
 

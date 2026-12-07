@@ -13,6 +13,7 @@ import {
   CreditCard 
 } from 'lucide-react';
 import { useBusiness } from '../context/BusinessContext';
+import { confirmDialog, showSwalToast } from '../utils/swal';
 import { useAuth } from '../context/AuthContext';
 import SignaturePad from '../components/Invoice/SignaturePad';
 import { CURRENCIES } from '../utils/currencies';
@@ -293,9 +294,15 @@ export default function BusinessesPage() {
                 {businesses.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm(`Delete business "${biz.name}"?`)) {
-                        deleteBusiness(biz.id);
+                    onClick={async () => {
+                      const confirmed = await confirmDialog({
+                        title: `Delete "${biz.name}"?`,
+                        text: 'This business profile will be permanently removed.',
+                        confirmText: 'Yes, delete'
+                      });
+                      if (confirmed) {
+                        await deleteBusiness(biz.id);
+                        showSwalToast('Business deleted');
                       }
                     }}
                     className="btn btn-outline btn-sm"

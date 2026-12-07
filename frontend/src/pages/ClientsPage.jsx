@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { confirmDialog, alertError, showSwalToast } from '../utils/swal';
 import { useBusiness } from '../context/BusinessContext';
 
 export default function ClientsPage() {
@@ -120,21 +121,29 @@ export default function ClientsPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this client?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete this client?',
+      text: 'This action cannot be undone.',
+      confirmText: 'Yes, delete'
+    });
+    if (!confirmed) return;
     
     if (!isAuthenticated) {
       const local = JSON.parse(localStorage.getItem('neziz_clients') || '[]');
       const filtered = local.filter(c => String(c.id) !== String(id));
       localStorage.setItem('neziz_clients', JSON.stringify(filtered));
       setClients(filtered);
+      showSwalToast('Client deleted');
       return;
     }
 
     try {
       await api.deleteClient(id);
       setClients(prev => prev.filter(c => c.id !== id));
+      showSwalToast('Client deleted');
     } catch (err) {
       console.error('Delete client error:', err);
+      alertError('Delete failed', err.message || 'Failed to delete client.');
     }
   };
 

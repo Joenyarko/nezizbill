@@ -20,6 +20,7 @@ import { api } from '../services/api';
 import { useBusiness } from '../context/BusinessContext';
 import { useAuth } from '../context/AuthContext';
 import ShareModal from '../components/Invoice/ShareModal';
+import { confirmDialog, alertError, showSwalToast } from '../utils/swal';
 import confetti from 'canvas-confetti';
 
 export default function DashboardPage() {
@@ -73,7 +74,12 @@ export default function DashboardPage() {
   };
 
   const handleDeleteInvoice = async (inv) => {
-    if (!window.confirm(`Delete invoice #${inv.invoice_number || inv.id}? This cannot be undone.`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete invoice #${inv.invoice_number || inv.id}?`,
+      text: 'This action cannot be undone.',
+      confirmText: 'Yes, delete'
+    });
+    if (!confirmed) return;
     try {
       if (isAuthenticated && !String(inv.id).startsWith('guest-')) {
         await api.deleteInvoice(inv.id);
@@ -88,8 +94,9 @@ export default function DashboardPage() {
         'neziz_invoices',
         JSON.stringify(localInvoices.filter(item => String(item.id) !== String(inv.id)))
       );
+      showSwalToast('Invoice deleted');
     } catch (err) {
-      alert(err.message || 'Failed to delete invoice.');
+      alertError('Delete failed', err.message || 'Failed to delete invoice.');
     }
   };
 
