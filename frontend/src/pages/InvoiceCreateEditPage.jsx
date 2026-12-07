@@ -223,7 +223,7 @@ export default function InvoiceCreateEditPage() {
           const newId = res.data?.id;
           if (newId) {
             setInvoiceData(prev => ({ ...prev, ...res.data, id: newId }));
-            navigate(`/invoices/${newId}/edit`, { replace: true });
+            navigate(`/invoices/edit/${newId}`, { replace: true });
           }
         }
       } else {
@@ -323,17 +323,6 @@ export default function InvoiceCreateEditPage() {
               Branding
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => loadPreset('ecom')}
-            className="btn btn-secondary btn-sm"
-            title="Pre-fill with E-Commerce & Maintenance sample data"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-          >
-            <Sparkles size={14} style={{ color: 'var(--primary)' }} />
-            <span>Load E-Commerce Preset</span>
-          </button>
 
           {/* Toggle Mobile Preview */}
           <button

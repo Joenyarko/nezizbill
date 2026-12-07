@@ -13,7 +13,8 @@ import {
   Sparkles, 
   Share2, 
   Eye, 
-  Copy 
+  Copy,
+  Trash2
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useBusiness } from '../context/BusinessContext';
@@ -69,6 +70,27 @@ export default function DashboardPage() {
       spread: 70,
       origin: { y: 0.6 }
     });
+  };
+
+  const handleDeleteInvoice = async (inv) => {
+    if (!window.confirm(`Delete invoice #${inv.invoice_number || inv.id}? This cannot be undone.`)) return;
+    try {
+      if (isAuthenticated && !String(inv.id).startsWith('guest-')) {
+        await api.deleteInvoice(inv.id);
+      }
+      setInvoices(prev => prev.filter(item => String(item.id) !== String(inv.id)));
+      setStats(prev => ({
+        ...prev,
+        total_count: Math.max(0, (prev.total_count || 1) - 1)
+      }));
+      const localInvoices = JSON.parse(localStorage.getItem('neziz_invoices') || '[]');
+      localStorage.setItem(
+        'neziz_invoices',
+        JSON.stringify(localInvoices.filter(item => String(item.id) !== String(inv.id)))
+      );
+    } catch (err) {
+      alert(err.message || 'Failed to delete invoice.');
+    }
   };
 
   return (
@@ -315,6 +337,15 @@ export default function DashboardPage() {
                           >
                             Edit
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteInvoice(inv)}
+                            className="btn btn-outline btn-icon btn-sm"
+                            title="Delete Invoice"
+                            style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </td>
                     </tr>

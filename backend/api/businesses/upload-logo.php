@@ -52,11 +52,8 @@ if (isset($_FILES['logo'])) {
 
     if (move_uploaded_file($file['tmp_name'], $destPath)) {
         @chmod($destPath, 0644);
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') == 443;
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        // Basic Host sanity (prevents header-injected hosts being echoed back)
-        if (!preg_match('/^[A-Za-z0-9.\-]+(:\d+)?$/', $host)) $host = 'localhost';
-        $logoUrl = ($https ? 'https://' : 'http://') . $host . '/uploads/logos/' . $newFileName;
+        // Use a root-relative path so it works seamlessly over both HTTPS and local dev without mixed-content issues
+        $logoUrl = '/uploads/logos/' . $newFileName;
 
         Cors::jsonResponse([
             'success' => true,

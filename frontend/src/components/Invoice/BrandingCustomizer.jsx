@@ -84,7 +84,7 @@ export default function BrandingCustomizer({ business, onChange, onSave }) {
               <input 
                 ref={fileInputRef} 
                 type="file" 
-                accept="image/png, image/jpeg, image/svg+xml, image/webp" 
+                accept="image/png, image/jpeg, image/webp, image/gif" 
                 onChange={handleLogoUpload} 
                 style={{ display: 'none' }} 
               />

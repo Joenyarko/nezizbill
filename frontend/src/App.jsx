@@ -133,6 +133,7 @@ function AppLayout() {
           <Route path="/invoices"                element={<InvoicesListPage />} />
           <Route path="/invoices/new"            element={<InvoiceCreateEditPage />} />
           <Route path="/invoices/edit/:id"       element={<InvoiceCreateEditPage />} />
+          <Route path="/invoices/:id/edit"       element={<InvoiceCreateEditPage />} />
           <Route path="/businesses"              element={<BusinessesPage />} />
           <Route path="/clients"                 element={<ClientsPage />} />
           <Route path="/settings"                element={<SettingsPage />} />

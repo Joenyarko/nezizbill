@@ -62,14 +62,48 @@ export async function generatePdf(elementId = 'invoice-preview-capture', rawFile
   document.body.appendChild(offscreen);
 
   try {
-    // Wait briefly for images and layout to settle
-    await new Promise(resolve => setTimeout(resolve, 60));
+    // Convert every non-data <img> in the clone into an inline data URL so html2canvas
+    // always renders uploaded logos reliably with zero CORS / timing issues.
+    const imgs = Array.from(clone.querySelectorAll('img'));
+    await Promise.all(
+      imgs.map(async (img) => {
+        const src = img.getAttribute('src');
+        if (!src || src.startsWith('data:')) {
+          if (img.decode) await img.decode().catch(() => {});
+          return;
+        }
+        try {
+          const resp = await fetch(src, { credentials: 'same-origin' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            if (typeof dataUrl === 'string') {
+              img.setAttribute('src', dataUrl);
+            }
+          }
+        } catch {
+          // If cross-origin fetch fails, still attempt crossOrigin load
+          img.crossOrigin = 'anonymous';
+        }
+        if (img.decode) {
+          await img.decode().catch(() => {});
+        }
+      })
+    );
+
+    // Wait briefly for layout to settle
+    await new Promise(resolve => setTimeout(resolve, 80));
 
     // 1. Capture high-res canvas at exactly 800px standard width (2x retina DPI)
     const canvas = await html2canvas(clone, {
       scale: 2,
       useCORS: true,
-      allowTaint: true,
+      allowTaint: false,
       backgroundColor: '#ffffff',
       logging: false,
       width: 800,
