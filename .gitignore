@@ -1,0 +1,26 @@
+# Dependencies & build output
+node_modules/
+frontend/dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Backend runtime data & secrets
+backend/database/*.sqlite
+backend/database/*.db
+backend/database/*.key
+backend/database/*.log
+backend/uploads/logos/*
+backend/uploads/signatures/*
+!backend/uploads/logos/.gitkeep
+!backend/uploads/signatures/.gitkeep
+
+# Local agent / editor / OS files
+.agents/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
